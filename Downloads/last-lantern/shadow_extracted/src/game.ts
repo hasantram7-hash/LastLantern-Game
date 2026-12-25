@@ -83,6 +83,7 @@ export class ShadowRunGame {
   private doubleCoinsUsedThisRun = false;
   private runCoinsBanked = false;
   private shopTrailTimer = 0;
+  private runCount = 0;
 
   // Simulation state
   private lane: LaneIndex = 0;
@@ -327,7 +328,7 @@ export class ShadowRunGame {
       texLoader.loadAsync('assets/textures/bamboo_ground_normal.data.png'),
       texLoader.loadAsync('assets/textures/bamboo_ground_roughness.data.png'),
       this.audio.preload(),
-      this.ads.init(),
+            this.ads.init(),
     ]);
 
     this.save = saveData;

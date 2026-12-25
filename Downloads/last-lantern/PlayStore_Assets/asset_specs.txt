@@ -1,0 +1,81 @@
+Last Lantern - Play Store Assets Specification
+==============================================
+
+App Icon (512x512)
+------------------
+- Style: Stylized glowing lantern with ninja silhouette in background
+- Colors: Crimson (#DC143C) and Gold (#FFD700)
+- Background: Deep dark gradient (near-black #050505 to #1A0F15)
+- Central element: Lantern with glowing flame in crimson/gold gradient
+- Silhouette: Ninja figure in dynamic running pose behind/around lantern
+- Details: Subtle glowing aura/particles around lantern flame
+- Format: PNG with transparent background where possible
+- Text: None (pure visual icon)
+
+Feature Graphic (1024x500)
+---------------------------
+- Aspect ratio: 1024 × 500 (portrait-ish but wider)
+- Scene: Kai (the ninja) running through Bamboo Temple
+- Elements:
+  * Tall bamboo forest grove receding into distance
+  * Kai in full ninja gear, running dynamic pose, lantern held high
+  * Glowing lantern visible, casting warm light on bamboo
+  * Mist/fog atmosphere with beams of light cutting through
+  * Temple structures faintly visible in background
+  * Color scheme: Crimson accents from lantern, gold glows, deep greens/browns for bamboo
+  * UI overlay space at top for app title (keep area clear)
+- Format: PNG, sRGB color space
+
+Screenshots (1080x1920) - One per World
+----------------------------------------
+
+World 1: Bamboo Temple (1080x1920)
+- Scene: Kai running through bamboo forest
+- Key elements: Towering bamboo stalks, dappled sunlight through leaves
+- Kai visible running, lantern illuminating path
+- Color palette: Various greens, gold lantern glow, mist effects
+- UI: Clear visibility of game elements, score indicator optional
+
+World 2: Frozen Fortress (1080x1920)
+- Scene: Kai running across ice/ice crystals
+- Key elements: Frost-covered surfaces, icy glow, snow particles
+- Kai's breath visible in cold air, lantern casting warm contrast
+- Color palette: Blues, cyans, whites with crimson lantern accents
+- UI: Frost effects framing, cold atmosphere contrasted with warm light
+
+World 3: Lava Caves (1080x1920)
+- Scene: Kai running through lava cave system
+- Key elements: Glowing lava flows, rock formations, heat haze
+- Lantern providing primary light source in dark cave
+- Color palette: Oranges, reds, yellows for lava, with lantern golden glow
+- UI: Heat/distortion effects, bright contrasts against dark caves
+
+World 4: Moonlit Village (1080x1920)
+- Scene: Kai running through village under full moon
+- Key elements: Traditional village buildings, moonlit sky, lantern light
+- Soft moonlight vs. warm lantern glow contrast
+- Color palette: Deep blues/purples, moon silver, lantern warm gold/crimson
+- UI: Night atmosphere, subtle UI elements, moon visible in backdrop
+
+Technical Specifications
+-----------------------
+- All images: PNG format, maximum 1MB each
+- Color space: sRGB
+- File naming convention:
+  * app_icon.png
+  * feature_graphic.png
+  * world_1_bamboo_temple.png
+  * world_2_frozen_fortress.png
+  * world_3_lava_caves.png
+  * world_4_moonlit_village.png
+- Safe zones: Keep critical elements away from edges
+- Text-free designs (except where UI overlay space designated)
+
+Design Notes
+-----------
+- Consistent crimson and gold color theme across all assets
+- Lantern as unifying visual element across all worlds
+- Kai silhouette should be recognizable but stylized
+- Each world screenshot should distinctively represent its environment
+- Maintain readability at small sizes (feature graphic width)
+- Dark backgrounds should remain dark, not grayscale

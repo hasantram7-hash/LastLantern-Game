@@ -122,6 +122,50 @@
       flex-direction: column;
     }
 
+    /* Super Cool Loading Screen */
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #1a0505 0%, #0d1520 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      color: #f4efe3;
+      font-family: 'BrushTitle', 'NinjaUI', sans-serif;
+    }
+    .loading-logo {
+      width: 120px;
+      height: 120px;
+      margin-bottom: 30px;
+      filter: drop-shadow(0 0 15px #e0293d);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    .loading-text {
+      font-size: 28px;
+      letter-spacing: 3px;
+      color: #e0293d;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .progress-container {
+      width: 220px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #e0293d, #f5b942);
+      transition: width 0.3s ease;
+      animation: loading-anim 3s ease-out forwards;
+    }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 0.8; } 50% { transform: scale(1.1); opacity: 1; } }
+    @keyframes loading-anim { 0% { width: 0%; } 100% { width: 95%; } }
+
     .hidden {
       display: none !important;
     }
@@ -1000,6 +1044,21 @@
   </style>
 </head>
 <body>
+  <div id="loading-overlay">
+    <!-- Animated SVG Lantern Logo -->
+    <svg class="loading-logo" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="256" cy="256" r="140" fill="#F5B942" fill-opacity="0.2"/>
+      <rect x="180" y="140" width="152" height="232" rx="16" fill="#E0293D" stroke="#4A2E12" stroke-width="8"/>
+      <rect x="170" y="110" width="172" height="40" rx="8" fill="#0B101A"/>
+      <rect x="170" y="362" width="172" height="40" rx="8" fill="#0B101A"/>
+      <circle cx="256" cy="256" r="30" fill="#FFCF6B"/>
+    </svg>
+    <div class="loading-text">Last Lantern</div>
+    <div class="progress-container">
+      <div class="progress-bar"></div>
+    </div>
+    <p style="font-family: 'NinjaBody'; font-size: 12px; margin-top: 15px; opacity: 0.5;">Preparing for the Shadow...</p>
+  </div>
   <canvas id="game-canvas" tabindex="0"></canvas>
   <div id="speed-fx"></div>
   <div id="danger-fx"></div>

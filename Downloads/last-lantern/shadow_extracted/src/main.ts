@@ -8,6 +8,8 @@ async function bootstrap(): Promise<void> {
   await document.fonts.ready;
   const game = new ShadowRunGame(canvas);
   await game.init();
+  const loading = document.getElementById('loading-overlay');
+  if (loading) loading.style.display = 'none';
 }
 
 void bootstrap();
