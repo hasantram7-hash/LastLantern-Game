@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="pillowfort:mobile-ready" content="portrait">
+  <title>Last Lantern</title>
+  <script type="importmap">
+  {"imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+    "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+  }}
+  </script>
+  <style>
+    @font-face {
+      font-family: 'BrushTitle';
+      src: url('assets/fonts/Bangers-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'NinjaUI';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'NinjaBody';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-ink: rgba(11, 16, 26, 0.78);
+      --bg-panel: rgba(15, 22, 34, 0.92);
+      --crimson: #e0293d;
+      --crimson-glow: #ff4757;
+      --jade: #2ed593;
+      --gold: #f5b942;
+      --parchment: #f4efe3;
+      --muted: #a6b4c8;
+      --border-soft: rgba(244, 239, 227, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0d1520;
+      font-family: 'NinjaUI', system-ui, sans-serif;
+      color: var(--parchment);
+      touch-action: none;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      pointer-events: auto;
+      outline: none;
+      touch-action: none;
+      overscroll-behavior: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* Speed-lines subtle screen-edge vignette during high-speed runs */
+    #speed-fx {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      touch-action: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background:
+        radial-gradient(ellipse at center, transparent 58%, rgba(255, 255, 255, 0.10) 88%, rgba(224, 41, 61, 0.16) 100%);
+      z-index: 4;
+    }
+
+    /* Vivid red edge glow during the 2-second stumble surge */
+    #danger-fx {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      touch-action: none;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      background:
+        radial-gradient(ellipse at center, transparent 42%, rgba(220, 18, 42, 0.42) 78%, rgba(255, 24, 52, 0.82) 100%);
+      box-shadow: inset 0 0 64px rgba(255, 24, 52, 0.72);
+      z-index: 5;
+    }
+
+    /* UI Root Overlay */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      touch-action: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ===================== HUD ===================== */
+    #hud {
+      position: absolute;
+      inset: 0;
+      padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+      touch-action: none;
+    }
+
+    .hud-top-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-left: 44px;
+    }
+
+    .hud-main {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 164px;
+      max-width: 240px;
+    }
+
+    .hud-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-ink);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 5px 13px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    .hud-coin-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hud-sep {
+      width: 1px;
+      height: 14px;
+      background: rgba(244, 239, 227, 0.22);
+      flex-shrink: 0;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-ink);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 6px 12px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .hud-dist {
+      font-size: 17px;
+      letter-spacing: 0.4px;
+      color: var(--parchment);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .hud-coins {
+      font-size: 16px;
+      color: var(--jade);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .hud-best {
+      font-size: 14px;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .coin-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #8effd0, #16b877 65%, #0c6e46);
+      border: 1.5px solid var(--gold);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .lantern-meter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 4px;
+    }
+
+    .lantern-icon {
+      width: 8px;
+      height: 11px;
+      border-radius: 3px;
+      background: #ffcf6b;
+      border: 1px solid #4a2e12;
+      box-shadow: 0 0 6px rgba(255, 207, 107, 0.55);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .lantern-bar {
+      flex: 1;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(11, 16, 26, 0.72);
+      border: 1px solid rgba(244, 239, 227, 0.16);
+      overflow: hidden;
+    }
+
+    .lantern-fill {
+      height: 100%;
+      width: 85%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e86a2c, #ffd66b);
+      transition: width 0.12s linear;
+    }
+
+    .lantern-mult {
+      font-size: 11px;
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      min-width: 18px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-ink);
+      color: var(--parchment);
+      font-family: 'NinjaUI', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .hud-alerts {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #traversal-banner {
+      background: rgba(14, 22, 36, 0.88);
+      border: 2px solid var(--gold);
+      color: #fff6d6;
+      font-size: 16px;
+      letter-spacing: 1.5px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    #traversal-banner.frozen {
+      border-color: #66dcff;
+      color: #dcf7ff;
+      background: rgba(12, 32, 54, 0.88);
+    }
+
+    #powerup-pill {
+      background: rgba(15, 26, 42, 0.88);
+      border: 1px solid var(--jade);
+      color: var(--jade);
+      font-size: 13px;
+      letter-spacing: 1px;
+      padding: 4px 13px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 24px;
+    }
+
+    #stumble-banner {
+      background: rgba(190, 22, 42, 0.9);
+      border: 1px solid rgba(255, 130, 145, 0.6);
+      color: #fff;
+      font-size: 14px;
+      letter-spacing: 1px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      box-shadow: 0 4px 16px rgba(224, 41, 61, 0.55);
+    }
+
+    /* First-Run Animated Swipe Tutorial */
+    #swipe-tutorial {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(11, 16, 26, 0.84);
+      border: 1px solid rgba(245, 185, 66, 0.42);
+      border-radius: 16px;
+      padding: 10px 16px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    #swipe-tutorial.fade-out {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    .tutorial-icon {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(244, 239, 227, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .tutorial-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff6d6, #f5b942 65%, #e07b29);
+      box-shadow: 0 0 10px rgba(245, 185, 66, 0.85);
+      position: relative;
+      z-index: 2;
+    }
+
+    .tutorial-ring {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(46, 213, 147, 0.8);
+      opacity: 0;
+      z-index: 1;
+    }
+
+    .tutorial-icon.mode-horiz .tutorial-dot {
+      animation: tut-horiz 1.1s ease-in-out infinite;
+    }
+    .tutorial-icon.mode-up .tutorial-dot {
+      animation: tut-up 0.95s ease-out infinite;
+    }
+    .tutorial-icon.mode-down .tutorial-dot {
+      animation: tut-down 0.95s ease-out infinite;
+    }
+    .tutorial-icon.mode-tap .tutorial-dot {
+      animation: tut-tap 0.85s ease-in-out infinite;
+    }
+    .tutorial-icon.mode-tap .tutorial-ring {
+      animation: tut-ring 0.85s ease-out infinite;
+    }
+
+    @keyframes tut-horiz {
+      0%, 100% { transform: translateX(-11px); opacity: 0.7; }
+      50% { transform: translateX(11px); opacity: 1; }
+    }
+    @keyframes tut-up {
+      0% { transform: translateY(11px) scale(0.85); opacity: 0.35; }
+      75% { transform: translateY(-11px) scale(1.05); opacity: 1; }
+      100% { transform: translateY(-13px) scale(0.8); opacity: 0; }
+    }
+    @keyframes tut-down {
+      0% { transform: translateY(-11px) scale(0.85); opacity: 0.35; }
+      75% { transform: translateY(11px) scale(1.05); opacity: 1; }
+      100% { transform: translateY(13px) scale(0.8); opacity: 0; }
+    }
+    @keyframes tut-tap {
+      0%, 100% { transform: scale(1); }
+      45% { transform: scale(0.74); }
+    }
+    @keyframes tut-ring {
+      0% { transform: scale(0.5); opacity: 0.9; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+
+    .tutorial-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      text-align: left;
+    }
+
+    .tutorial-title {
+      font-size: 14px;
+      letter-spacing: 0.9px;
+      color: var(--gold);
+      line-height: 1.1;
+    }
+
+    .tutorial-sub {
+      font-family: 'NinjaBody', sans-serif;
+      font-size: 13px;
+      color: var(--parchment);
+      line-height: 1.15;
+    }
+
+    /* ===================== SCREENS / MODALS ===================== */
+    .screen-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+      pointer-events: none;
+    }
+
+    .screen-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(8, 12, 20, 0.58);
+      backdrop-filter: blur(5px);
+      pointer-events: auto;
+    }
+
+    /* Title Screen */
+    .title-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-top: 52px;
+      gap: 4px;
+    }
+
+    .world-tag {
+      font-size: clamp(11px, 3vw, 14px);
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--jade);
+      background: rgba(11, 16, 26, 0.68);
+      border: 1px solid rgba(46, 213, 147, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      max-width: 100%;
+    }
+
+    .game-title {
+      font-family: 'BrushTitle', sans-serif;
+      font-size: clamp(50px, 12.5vw, 76px);
+      line-height: 0.96;
+      letter-spacing: 3px;
+      color: #f6f1e4;
+      margin: 0;
+      text-shadow: 0 2px 0 rgba(14, 18, 26, 0.92);
+    }
+
+    .game-subtitle {
+      font-family: 'NinjaBody', sans-serif;
+      font-size: clamp(15px, 3.8vw, 19px);
+      letter-spacing: 1.5px;
+      color: #f2e8cf;
+      background: rgba(11, 16, 26, 0.58);
+      padding: 4px 14px;
+      border-radius: 6px;
+      margin: 8px 0 0;
+    }
+
+    .title-stats-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .title-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 320px;
+      pointer-events: auto;
+      margin-bottom: 8px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 54px;
+      padding: 12px 24px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 215, 160, 0.45);
+      background: linear-gradient(180deg, #ef3448 0%, #b51529 100%);
+      color: #fff;
+      font-family: 'BrushTitle', sans-serif;
+      font-size: 30px;
+      letter-spacing: 2.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #6b0a17, 0 12px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #6b0a17, 0 6px 12px rgba(0, 0, 0, 0.45);
+    }
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-panel);
+      color: var(--parchment);
+      font-family: 'NinjaUI', sans-serif;
+      font-size: 16px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .btn-secondary:hover {
+      border-color: rgba(245, 185, 66, 0.55);
+    }
+    .btn-secondary:active {
+      transform: scale(0.96);
+    }
+
+    /* Card Panel (Pause / Game Over) */
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--bg-panel);
+      border: 1px solid rgba(244, 239, 227, 0.22);
+      border-radius: 18px;
+      padding: 22px 20px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+      max-height: 86dvh;
+      overflow-y: auto;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+    }
+
+    .modal-title {
+      font-family: 'BrushTitle', sans-serif;
+      font-size: 38px;
+      letter-spacing: 2px;
+      margin: 0;
+      color: var(--parchment);
+      text-shadow: 0 3px 0 rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-sub {
+      font-family: 'NinjaBody', sans-serif;
+      font-size: 14px;
+      color: var(--muted);
+      margin: -6px 0 0;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: rgba(8, 12, 20, 0.65);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 24px;
+      color: var(--parchment);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.jade {
+      color: var(--jade);
+    }
+
+    .stat-value.gold {
+      color: var(--gold);
+    }
+
+    .new-best-badge {
+      display: inline-block;
+      align-self: center;
+      background: linear-gradient(90deg, #e8a427, #f7d164);
+      color: #1c1305;
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    /* ===================== UPGRADED 3D SHOP ===================== */
+    #screen-shop {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+      pointer-events: none;
+    }
+
+    .shop-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-left: 44px;
+      pointer-events: auto;
+    }
+
+    .shop-preview-label {
+      align-self: center;
+      background: rgba(11, 16, 26, 0.72);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: var(--gold);
+      margin-top: 8px;
+      margin-bottom: auto;
+    }
+
+    .shop-drawer {
+      width: 100%;
+      max-width: 440px;
+      align-self: center;
+      background: rgba(12, 18, 29, 0.92);
+      border: 1px solid rgba(244, 239, 227, 0.22);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 52dvh;
+      pointer-events: auto;
+    }
+
+    .shop-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .shop-tab {
+      min-height: 38px;
+      padding: 6px 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border-soft);
+      background: rgba(20, 30, 46, 0.75);
+      color: var(--muted);
+      font-family: 'NinjaUI', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .shop-tab.active {
+      background: linear-gradient(180deg, #ef3448 0%, #b51529 100%);
+      border-color: rgba(255, 215, 160, 0.45);
+      color: #fff;
+    }
+
+    .shop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 2px;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+    }
+
+    .outfit-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(8, 12, 20, 0.72);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 9px 11px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .outfit-row.previewing {
+      border-color: var(--gold);
+    }
+
+    .outfit-row.equipped {
+      border-color: var(--jade);
+      background: rgba(20, 56, 44, 0.35);
+    }
+
+    .outfit-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .swatch-pair {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .outfit-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 11px;
+      border: 2px solid rgba(244, 239, 227, 0.26);
+      background: #162338;
+      object-fit: cover;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+    }
+
+    .outfit-row.equipped .outfit-thumb {
+      border-color: var(--jade);
+    }
+
+    .outfit-row.previewing .outfit-thumb {
+      border-color: var(--gold);
+    }
+
+    #shop-preview-bar {
+      width: 100%;
+      max-width: 440px;
+      align-self: center;
+      background: rgba(12, 18, 29, 0.92);
+      border: 1px solid rgba(244, 239, 227, 0.24);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .preview-bar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .preview-bar-name {
+      font-size: 20px;
+      color: var(--parchment);
+      letter-spacing: 0.6px;
+    }
+
+    .preview-bar-desc {
+      font-family: 'NinjaBody', sans-serif;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: -4px;
+    }
+
+    .preview-bar-actions {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .swatch-scarf {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 16px;
+      height: 16px;
+      border-top-left-radius: 6px;
+    }
+
+    .outfit-name {
+      font-size: 15px;
+      color: var(--parchment);
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .outfit-desc {
+      font-family: 'NinjaBody', sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      display: inline-block;
+      font-size: 10px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 999px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .status-pill.locked { background: rgba(255, 255, 255, 0.1); color: var(--muted); }
+    .status-pill.owned { background: rgba(46, 213, 147, 0.18); color: var(--jade); }
+    .status-pill.equipped { background: var(--jade); color: #0b1b15; }
+
+    .outfit-btn {
+      min-width: 88px;
+      min-height: 40px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-soft);
+      background: rgba(34, 46, 66, 0.9);
+      color: var(--parchment);
+      font-family: 'NinjaUI', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .outfit-btn.buy {
+      background: linear-gradient(180deg, #27b87c, #168557);
+      border-color: rgba(142, 255, 208, 0.45);
+      color: #fff;
+    }
+
+    .outfit-btn.equipped-btn {
+      background: rgba(46, 213, 147, 0.2);
+      border-color: var(--jade);
+      color: var(--jade);
+      cursor: default;
+    }
+
+    .outfit-btn:disabled:not(.equipped-btn) {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Purchase Confirmation Modal */
+    #shop-confirm {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 10, 18, 0.72);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    @media (min-width: 760px) {
+      .hud-top, .shop-top-bar {
+        padding-left: 0;
+      }
+      #screen-shop {
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: flex-end;
+      }
+      .shop-top-bar {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        right: 450px;
+      }
+      .shop-preview-label {
+        position: absolute;
+        bottom: 24px;
+        left: 24px;
+      }
+      .shop-drawer {
+        width: 410px;
+        max-height: calc(100dvh - 32px);
+        align-self: stretch;
+      }
+      #shop-preview-bar {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 460px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas" tabindex="0"></canvas>
+  <div id="speed-fx"></div>
+  <div id="danger-fx"></div>
+
+  <div id="ui-root">
+    <!-- ACTIVE HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top-wrap">
+        <div class="hud-top">
+          <div class="hud-main">
+            <div class="hud-row">
+              <span id="hud-dist" class="hud-dist">0 m</span>
+              <span class="hud-sep" aria-hidden="true"></span>
+              <span class="hud-coin-group">
+                <span class="coin-dot"></span>
+                <span id="hud-coins" class="hud-coins">0</span>
+              </span>
+            </div>
+            <div class="lantern-meter-row" title="Lantern Flame">
+              <span class="lantern-icon"></span>
+              <div class="lantern-bar"><div id="hud-lantern-fill" class="lantern-fill"></div></div>
+              <span id="hud-mult" class="lantern-mult">x3</span>
+            </div>
+          </div>
+          <div class="hud-actions">
+            <button id="btn-pause" class="icon-btn" aria-label="Pause" title="Pause">II</button>
+          </div>
+        </div>
+        <div class="hud-alerts">
+          <div id="traversal-banner" class="hidden">ZIPLINE</div>
+          <div id="powerup-pill" class="hidden">DRAGON DASH!</div>
+        </div>
+      </div>
+      <div class="hud-bottom">
+        <div id="stumble-banner" class="hidden">Shadow Demon Closing In!</div>
+        <div id="swipe-tutorial" class="hidden" aria-hidden="true">
+          <div id="tutorial-icon" class="tutorial-icon mode-horiz">
+            <div class="tutorial-ring"></div>
+            <div class="tutorial-dot"></div>
+          </div>
+          <div class="tutorial-copy">
+            <div id="tutorial-title" class="tutorial-title">SWIPE LEFT / RIGHT</div>
+            <div id="tutorial-sub" class="tutorial-sub">Change Lane</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TITLE SCREEN -->
+    <div id="screen-title" class="screen-overlay">
+      <div class="title-top">
+        <div class="world-tag">4 Worlds • Portal Every 500m</div>
+        <h1 class="game-title">LAST LANTERN</h1>
+        <p class="game-subtitle">The last flame must not die.</p>
+        <div class="title-stats-row">
+          <div class="hud-pill"><span id="title-best" class="hud-best">BEST 0 m</span></div>
+          <div class="hud-pill"><span class="coin-dot"></span><span id="title-coins" class="hud-coins">0</span></div>
+        </div>
+      </div>
+      <div class="title-bottom">
+        <button id="btn-play" class="btn-primary" data-gate="loading" disabled>LOADING...</button>
+        <div class="btn-row">
+          <button id="btn-shop-title" class="btn-secondary">Shinobi Shop</button>
+          <button id="btn-mute-title" class="btn-secondary">Sound: ON</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-gfx-title" class="btn-secondary">Graphics: High</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div id="screen-pause" class="screen-center hidden">
+      <div class="modal-card">
+        <h2 class="modal-title">PAUSED</h2>
+        <p id="pause-world-sub" class="modal-sub">Ancient Bamboo Temple</p>
+        <button id="btn-resume" class="btn-primary">RESUME</button>
+        <div class="btn-row">
+          <button id="btn-mute-pause" class="btn-secondary">Sound: ON</button>
+          <button id="btn-gfx-pause" class="btn-secondary">Graphics: High</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-restart-pause" class="btn-secondary">Restart</button>
+          <button id="btn-home-pause" class="btn-secondary">Title</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div id="screen-gameover" class="screen-center hidden">
+      <div class="modal-card">
+        <h2 class="modal-title">SHADOW CAUGHT</h2>
+        <p id="gameover-reason" class="modal-sub">The Shadow Demon claimed your trail.</p>
+        <div id="new-best-badge" class="new-best-badge hidden">New Best Distance!</div>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <span class="stat-label">Distance</span>
+            <span id="go-dist" class="stat-value">0 m</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Best</span>
+            <span id="go-best" class="stat-value gold">0 m</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Run Coins</span>
+            <span id="go-coins" class="stat-value jade">+0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Total Jade</span>
+            <span id="go-total-coins" class="stat-value jade">0</span>
+          </div>
+        </div>
+        <div id="go-ad-offers" class="btn-row hidden" style="flex-direction: column; gap: 8px;">
+          <button id="btn-ad-continue" class="btn-secondary hidden" style="border-color: var(--jade); color: var(--jade);">Watch Ad • Continue (3s Shield)</button>
+          <button id="btn-ad-double" class="btn-secondary hidden" style="border-color: var(--gold); color: var(--gold);">Watch Ad • Double Coins</button>
+        </div>
+        <button id="btn-retry" class="btn-primary">RETRY</button>
+        <div class="btn-row">
+          <button id="btn-shop-go" class="btn-secondary">Shinobi Shop</button>
+          <button id="btn-home-go" class="btn-secondary">Title</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- UPGRADED 3D SHINOBI SHOP -->
+    <div id="screen-shop" class="hidden">
+      <div class="shop-top-bar">
+        <button id="btn-shop-close" class="btn-secondary" style="flex:0 0 auto; min-width:84px;">Back</button>
+        <div class="hud-pill"><span class="coin-dot"></span><span id="shop-coins" class="hud-coins">0</span></div>
+      </div>
+      <div id="shop-preview-label" class="shop-preview-label">3D Preview • Live</div>
+      <div id="shop-drawer" class="shop-drawer">
+        <div class="shop-tabs">
+          <button class="shop-tab active" data-tab="outfits">Outfits</button>
+          <button class="shop-tab" data-tab="swords">Swords</button>
+          <button class="shop-tab" data-tab="trails">Trails</button>
+          <button class="shop-tab" data-tab="upgrades">Upgrades</button>
+        </div>
+        <div id="shop-list" class="shop-list"></div>
+      </div>
+      <div id="shop-preview-bar" class="hidden">
+        <div class="preview-bar-head">
+          <div id="preview-bar-name" class="preview-bar-name">Storm Ronin</div>
+          <span id="preview-bar-badge" class="status-pill locked">Locked</span>
+        </div>
+        <div id="preview-bar-desc" class="preview-bar-desc">Deep teal gold-lined haori &amp; midnight cloak</div>
+        <div class="preview-bar-actions">
+          <button id="btn-preview-back" class="btn-secondary" style="flex: 0 0 auto; min-width: 112px;">All Items</button>
+          <button id="btn-preview-action" class="outfit-btn buy" style="flex: 1; min-height: 46px; font-size: 16px;">200 Jade</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PURCHASE CONFIRMATION MODAL -->
+    <div id="shop-confirm" class="hidden">
+      <div class="modal-card" style="max-width: 320px;">
+        <h3 class="modal-title" style="font-size: 28px;">CONFIRM PURCHASE</h3>
+        <p id="confirm-text" class="modal-sub" style="color: var(--parchment);">Unlock Storm Ronin for 200 Jade?</p>
+        <div class="btn-row">
+          <button id="btn-confirm-cancel" class="btn-secondary">Cancel</button>
+          <button id="btn-confirm-ok" class="btn-primary" style="font-size: 22px; min-height: 46px;">BUY</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>

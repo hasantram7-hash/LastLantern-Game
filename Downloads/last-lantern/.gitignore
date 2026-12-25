@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.gradle/
+build/
+android/build/
+android/app/build/
+android/.gradle/
+android/.kotlin/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Generated web assets
+www/
+dist/
+
+# Credentials (Optional but good practice)
+*.jks
+*.keystore
+google-services.json
+
+# Local env
+.env
+.claude/

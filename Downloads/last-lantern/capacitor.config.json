@@ -1,0 +1,8 @@
+{
+  "appId": "com.lastlantern.game",
+  "appName": "Last Lantern",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

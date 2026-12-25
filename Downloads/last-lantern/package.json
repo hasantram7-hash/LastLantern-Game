@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "@capacitor-community/admob": "^6.2.0",
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/core": "^6.2.4"
+  }
+}
